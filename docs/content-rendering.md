@@ -20,7 +20,12 @@ ViewPage
 
 ## `sanitize()` (`lib/widgets/html_view.dart`)
 
-`HtmlView` is a `StatefulWidget` purely so it can cache the result of `sanitize()` for the current `(content, isDarkMode)` pair. Parsing the HTML and running the passes below over the whole document is expensive on a slow device, while `build()` runs again for all sorts of unrelated reasons (a snackbar, the drawer opening, an orientation change). `flutter_html` only re-reads the document when its dependencies change, so recomputing it on every build was pure waste.
+`HtmlView` is a `StatefulWidget` so it can cache two things across builds, because `build()` runs far more often than the page changes (a snackbar, the drawer opening, every frame of the theme animation, a locale change that makes the route create a new `HtmlView`):
+
+- the result of `sanitize()` for the current `(content, isDarkMode)` pair: parsing the HTML and running the passes below over the whole document is expensive on a slow device;
+- the `Html` widget itself, per `(document, direction, text style)`: `flutter_html` renders the whole page again whenever it gets a new widget, so handing it the same instance lets Flutter skip it.
+
+`flutter_html` also renders the page again whenever the ambient `DefaultTextStyle` changes, and the 200 ms theme animation after a dark mode switch changes it (its color) on every frame. So `HtmlView` takes the brightness and text style from the theme the app is switching *to* (the `AnimatedTheme` target, not `Theme.of()`), and pins that style with its own `DefaultTextStyle`. The page renders once per dark mode switch and flips to the new colors on the first frame instead of fading with the rest of the app.
 
 The HTML emitted by the upstream `pywikitools` exporter has a few constructs that `flutter_html` can't render correctly. `sanitize()` runs a tree-rewrite step over the parsed DOM to fix them. Each rewrite is documented in-place, but here is the index:
 
