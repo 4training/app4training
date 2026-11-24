@@ -1,7 +1,8 @@
 import 'package:app4training/data/app_language.dart';
 import 'package:app4training/data/exceptions.dart';
 import 'package:app4training/data/globals.dart';
-import 'package:app4training/data/languages.dart';
+import 'package:app4training/data/languages.dart' hide Image;
+import 'package:app4training/data/languages.dart' as languages show Image;
 import 'package:app4training/features/share/share_button.dart';
 import 'package:app4training/l10n/generated/app_localizations.dart';
 import 'package:app4training/routes/routes.dart';
@@ -27,6 +28,23 @@ class LanguageWithMissingHtml extends LanguageController {
       },
       const ['Healing'],
       const {},
+      '/de',
+      DateTime.utc(2023),
+    );
+  }
+}
+
+/// German is on the device with the page 'Healing' and one picture
+class LanguageWithPicture extends LanguageController {
+  @override
+  Language build() {
+    return Language(
+      'de',
+      const {
+        'Healing': Page('Healing', 'Heilung', 'Heilung.html', '1.0', null),
+      },
+      const ['Healing'],
+      const {'Hand_1.png': languages.Image('Hand_1.png')},
       '/de',
       DateTime.utc(2023),
     );
@@ -372,6 +390,38 @@ void main() {
     await tester.pump(const Duration(minutes: 2));
 
     expect(readAttempts, 1);
+  });
+
+  testWidgets("A worksheet's pictures come from its language's files", (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appLanguageProvider.overrideWith(() => TestAppLanguage('en')),
+          languageProvider.overrideWith2((langCode) => LanguageWithPicture()),
+          pageContentProvider.overrideWith(
+            (ref, page) async =>
+                '<p>Text</p>'
+                '<img src="files/Hand_1.png" width="30" height="37"/>'
+                // Not part of the language (e.g. its download failed)
+                '<img src="files/Hand_5.png" width="30" height="37"/>',
+          ),
+          sharedPrefsProvider.overrideWith((ref) => prefs),
+        ],
+        child: const TestViewPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final pictures = tester.widgetList<Image>(find.byType(Image));
+    expect(pictures, hasLength(1));
+    expect(
+      (pictures.single.image as FileImage).file.path,
+      '/de/files/Hand_1.png',
+    );
   });
 }
 

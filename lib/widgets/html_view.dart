@@ -16,7 +16,12 @@ class HtmlView extends StatefulWidget {
   /// left-to-right or right-to-left (LTR / RTL)?
   final TextDirection direction;
 
-  const HtmlView(this.content, this.direction, {super.key});
+  /// The picture for each `<img src="files/xyz.png">` by its file name
+  /// (`xyz.png`), or null when the file is missing. Pictures without one
+  /// aren't shown.
+  final ImageProvider? Function(String name)? images;
+
+  const HtmlView(this.content, this.direction, {super.key, this.images});
 
   @override
   State<HtmlView> createState() => _HtmlViewState();
@@ -208,7 +213,12 @@ class _HtmlViewState extends State<HtmlView> {
           // TagWrapExtension matches any wrapper element,
           // which would collide with the table wrapper above
           // under first-match-wins dispatch.
-          InvertibleImageBuiltIn(invert: isDarkMode),
+          InvertibleImageBuiltIn(
+            invert: isDarkMode,
+            // Look up the current callback: the cached page outlives the
+            // HtmlView widget it was built for
+            images: (name) => widget.images?.call(name),
+          ),
         ],
         style: {
           "body": Style(fontSize: FontSize(15)),

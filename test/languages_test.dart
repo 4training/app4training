@@ -300,10 +300,11 @@ void main() {
       );
 
       expect(content, startsWith('<h1>Gottes Geschichte'));
-      // The link of this image should have been replaced with image content
-      expect(content, isNot(contains('src="files/Hand_4.png"')));
-      expect(content, contains('src="data:image/png;base64,'));
-      // This should still be there as the image file is missing
+      // Pictures stay references to their files: HtmlView loads them from
+      // there (embedding them made rendering the page much slower)
+      expect(content, contains('src="files/Hand_4.png"'));
+      expect(content, isNot(contains('src="data:')));
+      // Missing image files don't change anything either
       expect(content, contains('src="files/Hand_5.png"'));
       // PDF should be available
       expect(
