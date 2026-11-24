@@ -61,6 +61,32 @@ void main() {
     expect(records.where((r) => r['name'] == 'page.render'), hasLength(1));
   });
 
+  testWidgets('rendering the same page again records page.rebuild', (
+    tester,
+  ) async {
+    final fileSystem = startLogger();
+    Widget app(TextDirection direction) => MaterialApp(
+      home: Scaffold(body: HtmlView('<p>Worksheet</p>', direction)),
+    );
+
+    await tester.pumpWidget(app(TextDirection.ltr));
+    await tester.pumpAndSettle();
+    // An unrelated rebuild: nothing to record
+    await tester.pumpWidget(app(TextDirection.ltr));
+    await tester.pumpAndSettle();
+    // Same document, but flutter_html has to render it again
+    await tester.pumpWidget(app(TextDirection.rtl));
+    await tester.pumpAndSettle();
+    await PerfLogger.flush();
+
+    final records = await readRecords(fileSystem);
+    expect(records.where((r) => r['name'] == 'page.render'), hasLength(1));
+    final rebuilds = records.where((r) => r['name'] == 'page.rebuild');
+    expect(rebuilds, hasLength(1));
+    expect(rebuilds.single['t'], 'event');
+    expect(rebuilds.single['hidden'], false);
+  });
+
   testWidgets('re-renders of a page hidden under another screen are flagged', (
     tester,
   ) async {
