@@ -165,4 +165,51 @@ void main() {
       darkTheme.textTheme.bodyMedium!.color,
     );
   });
+
+  testWidgets('a page covered by another screen renders again only once it '
+      'is shown', (tester) async {
+    final navigatorKey = GlobalKey<NavigatorState>();
+    Widget appWithNavigator(ThemeMode themeMode) => MaterialApp(
+      navigatorKey: navigatorKey,
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: themeMode,
+      home: const Scaffold(body: HtmlView(worksheet, TextDirection.ltr)),
+    );
+    // The covered page is offstage, so finders have to look there too
+    List<InlineSpan> coveredSpans() =>
+        tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byType(HtmlView, skipOffstage: false),
+                matching: find.byType(Text, skipOffstage: false),
+              ),
+            )
+            .map((text) => text.textSpan!)
+            .toList();
+
+    await tester.pumpWidget(appWithNavigator(ThemeMode.light));
+    await tester.pumpAndSettle();
+    navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('Settings')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final before = coveredSpans();
+
+    // Dark mode while the worksheet is covered: no work for it yet
+    await tester.pumpWidget(appWithNavigator(ThemeMode.dark));
+    await tester.pumpAndSettle();
+    expect(sameRender(coveredSpans(), before), isTrue);
+
+    // Back to the worksheet: now it gets the dark theme
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(sameRender(renderedSpans(tester), before), isFalse);
+    expect(
+      textColor(tester, 'First paragraph'),
+      darkTheme.textTheme.bodyMedium!.color,
+    );
+  });
 }

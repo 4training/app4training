@@ -87,7 +87,7 @@ void main() {
     expect(rebuilds.single['hidden'], false);
   });
 
-  testWidgets('re-renders of a page hidden under another screen are flagged', (
+  testWidgets('a page hidden under another screen renders once it is shown', (
     tester,
   ) async {
     final fileSystem = startLogger();
@@ -109,11 +109,15 @@ void main() {
     // The system switches to dark mode while the worksheet is covered
     await tester.pumpWidget(app(Brightness.dark));
     await tester.pumpAndSettle();
+    // Back to the worksheet
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
     await PerfLogger.flush();
 
     final renders = (await readRecords(
       fileSystem,
     )).where((r) => r['name'] == 'page.render');
-    expect(renders.map((r) => r['hidden']), [false, true]);
+    // No render while covered: the dark one happens when it's shown again
+    expect(renders.map((r) => r['hidden']), [false, false]);
   });
 }

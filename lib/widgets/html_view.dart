@@ -75,6 +75,35 @@ class _HtmlViewState extends State<HtmlView> {
     return _document!;
   }
 
+  /// Set when a rebuild was skipped because the page was covered
+  bool _changedWhileHidden = false;
+
+  /// Notifies when this page gets covered or shown again
+  Listenable? _tickerMode;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final Listenable tickerMode = TickerMode.getValuesNotifier(context);
+    if (!identical(tickerMode, _tickerMode)) {
+      _tickerMode?.removeListener(_onTickerModeChanged);
+      _tickerMode = tickerMode..addListener(_onTickerModeChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    _tickerMode?.removeListener(_onTickerModeChanged);
+    super.dispose();
+  }
+
+  void _onTickerModeChanged() {
+    if (_changedWhileHidden && !_isHidden()) {
+      _changedWhileHidden = false;
+      setState(() {});
+    }
+  }
+
   /// Whether this page is covered by another screen. Routes covered by
   /// another screen get their tickers disabled by the Overlay. Reading the
   /// notifier (unlike TickerMode.valuesOf) adds no dependency, so this
@@ -95,6 +124,14 @@ class _HtmlViewState extends State<HtmlView> {
   TextStyle? _htmlTextStyle;
 
   Widget _page(ThemeData theme) {
+    if (_html != null && _isHidden()) {
+      // Covered by another screen (e.g. dark mode switched while up to 5
+      // worksheets are open): nobody sees this page now, so keep the last
+      // render and catch up once it's shown again. Otherwise all open pages
+      // render in the same frame.
+      _changedWhileHidden = true;
+      return _html!;
+    }
     final bool isDarkMode = theme.brightness == Brightness.dark;
     final document = _sanitizedDocument(isDarkMode);
     // What Scaffold's Material provides as DefaultTextStyle, but for the
