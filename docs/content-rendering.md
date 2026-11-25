@@ -27,6 +27,8 @@ ViewPage
 
 `flutter_html` also renders the page again whenever the ambient `DefaultTextStyle` changes, and the 200 ms theme animation after a dark mode switch changes it (its color) on every frame. So `HtmlView` takes the brightness and text style from the theme the app is switching *to* (the `AnimatedTheme` target, not `Theme.of()`), and pins that style with its own `DefaultTextStyle`. The page renders once per dark mode switch and flips to the new colors on the first frame instead of fading with the rest of the app.
 
+Pages covered by another screen (worksheets stay alive under the visible one, up to 5 screens) don't render at all while covered: `HtmlView` keeps their last render and catches up when the page is shown again (it listens to `TickerMode`, which the `Overlay` switches off for covered routes). So a dark mode switch renders only the visible page, and going back to a covered page renders it once, at the start of the back transition.
+
 The HTML emitted by the upstream `pywikitools` exporter has a few constructs that `flutter_html` can't render correctly. `sanitize()` runs a tree-rewrite step over the parsed DOM to fix them. Each rewrite is documented in-place, but here is the index:
 
 | Pattern in source HTML | What `sanitize()` does | Why |
