@@ -110,6 +110,25 @@ void main() {
     return found;
   }
 
+  testWidgets('a new text size still reaches the page', (tester) async {
+    // flutter_html applies the text scale once, at the page's root (and
+    // switches it off below), so check the effect: the page gets taller
+    final page = find.descendant(
+      of: find.byType(HtmlView),
+      matching: find.byType(Column),
+    );
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    final double height = tester.getSize(page).height;
+
+    // Like the system's font size setting
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    await tester.pumpAndSettle();
+
+    expect(tester.getSize(page).height, greaterThan(height * 1.5));
+  });
+
   testWidgets('a new text direction still reaches the page', (tester) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
