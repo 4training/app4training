@@ -15,22 +15,22 @@ class LanguageSelectionButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final List<MenuItemButton> menuItems = [];
 
-    // Sort languages alphabetically
-    List<String> sortedLanguages = List.from(
-      ref.read(availableLanguagesProvider),
-    );
-    sortedLanguages.sort(
-      (a, b) => context.l10n
-          .getLanguageName(a)
-          .compareTo(context.l10n.getLanguageName(b)),
-    );
+    // Sort languages alphabetically by their translated names, each name
+    // computed once (every open worksheet builds this button again when
+    // the app language changes)
+    final Map<String, String> names = {
+      for (final String langCode in ref.read(availableLanguagesProvider))
+        langCode: context.l10n.getLanguageName(langCode),
+    };
+    final List<String> sortedLanguages =
+        names.keys.toList()..sort((a, b) => names[a]!.compareTo(names[b]!));
+    final String currentPage =
+        context.findAncestorWidgetOfExactType<ViewPage>()!.page;
 
     // Construct items for all available translations of the current page
     for (var langCode in sortedLanguages) {
       final language = ref.watch(languageProvider(langCode));
       if (!language.downloaded) continue;
-      String currentPage =
-          context.findAncestorWidgetOfExactType<ViewPage>()!.page;
       if (!language.pages.containsKey(currentPage)) continue;
 
       menuItems.add(
@@ -38,7 +38,7 @@ class LanguageSelectionButton extends ConsumerWidget {
           onPressed: () {
             Navigator.pushNamed(context, "/view/$currentPage/$langCode");
           },
-          child: Text(context.l10n.getLanguageName(langCode)),
+          child: Text(names[langCode]!),
         ),
       );
     }
