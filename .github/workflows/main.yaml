@@ -11,6 +11,7 @@ jobs:
     - uses: subosito/flutter-action@v2
       with:
         channel: 'stable'
+        flutter-version-file: .fvmrc
 
     - name: Install packages
       run: flutter pub get
@@ -67,6 +68,7 @@ jobs:
     - uses: subosito/flutter-action@v2
       with:
         channel: 'stable'
+        flutter-version-file: .fvmrc
 
     - name: Use the pinned JDK for Gradle
       run: flutter config --jdk-dir "$JAVA_HOME"
