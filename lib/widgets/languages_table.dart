@@ -25,18 +25,22 @@ class LanguagesTable extends ConsumerWidget {
     // Disk usage is calculated on demand (it walks all language directories),
     // so it may still be pending on the first build of this page
     final AsyncValue<int> diskUsage = ref.watch(diskUsageProvider);
-    String countLanguages = context.l10n
-        .countLanguages(ref.watch(countDownloadedLanguagesProvider));
+    String countLanguages = context.l10n.countLanguages(
+      ref.watch(countDownloadedLanguagesProvider),
+    );
 
     List<TableRow> rows = [];
     bool allDownloaded = true; // are all languages downloaded?
 
     // Sort languages alphabetically
-    List<String> sortedLanguages =
-        List.from(ref.read(availableLanguagesProvider));
-    sortedLanguages.sort((a, b) => context.l10n
-        .getLanguageName(a)
-        .compareTo(context.l10n.getLanguageName(b)));
+    List<String> sortedLanguages = List.from(
+      ref.read(availableLanguagesProvider),
+    );
+    sortedLanguages.sort(
+      (a, b) => context.l10n
+          .getLanguageName(a)
+          .compareTo(context.l10n.getLanguageName(b)),
+    );
 
     // Add a table row for each language
     for (var languageCode in sortedLanguages) {
@@ -44,27 +48,44 @@ class LanguagesTable extends ConsumerWidget {
       Language lang = ref.watch(languageProvider(languageCode));
       allDownloaded = allDownloaded && lang.downloaded;
       LanguageStatus status = ref.watch(languageStatusProvider(languageCode));
-      rows.add(TableRow(children: [
-        SizedBox(height: 32, width: 32, child: IsDownloaded(lang.downloaded)),
-        Container(
-            height: 32,
-            alignment: Alignment.centerLeft,
-            child: Text(context.l10n.getLanguageName(languageCode),
-                style: Theme.of(context).textTheme.bodyMedium)),
-        SizedBox(
-            height: 32,
-            width: 32,
-            child: status.updatesAvailable
-                ? UpdateLanguageButton(languageCode)
-                : const Text("")),
-        SizedBox(
-            height: 32,
-            width: 32,
-            child: lang.downloaded
-                ? DeleteLanguageButton(languageCode)
-                : DownloadLanguageButton(languageCode,
-                    highlight: languageCode == highlightLang)),
-      ]));
+      rows.add(
+        TableRow(
+          children: [
+            SizedBox(
+              height: 32,
+              width: 32,
+              child: IsDownloaded(lang.downloaded),
+            ),
+            Container(
+              height: 32,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                context.l10n.getLanguageName(languageCode),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+            SizedBox(
+              height: 32,
+              width: 32,
+              child:
+                  status.updatesAvailable
+                      ? UpdateLanguageButton(languageCode)
+                      : const Text(""),
+            ),
+            SizedBox(
+              height: 32,
+              width: 32,
+              child:
+                  lang.downloaded
+                      ? DeleteLanguageButton(languageCode)
+                      : DownloadLanguageButton(
+                        languageCode,
+                        highlight: languageCode == highlightLang,
+                      ),
+            ),
+          ],
+        ),
+      );
     }
 
     // Header row with the all-languages buttons (pinned at the top)
@@ -79,26 +100,34 @@ class LanguagesTable extends ConsumerWidget {
       children: [
         // header with all-languages-buttons
         TableRow(
-            decoration: const BoxDecoration(
-                border:
-                    Border(bottom: BorderSide(width: 3, color: Colors.grey))),
-            children: [
-              SizedBox(
-                  height: 32, width: 32, child: IsDownloaded(allDownloaded)),
-              Container(
-                  height: 32,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                      '${context.l10n.allLanguages} ($countAvailableLanguages)',
-                      style: const TextStyle(fontWeight: FontWeight.bold))),
-              const SizedBox(
-                  height: 32, width: 32, child: UpdateAllLanguagesButton()),
-              // No fixed width: while a bulk download runs this shows a
-              // progress ring with an "n of m" caption next to it
-              const SizedBox(height: 32, child: DownloadAllLanguagesButton()),
-              const SizedBox(
-                  height: 32, width: 32, child: DeleteAllLanguagesButton()),
-            ])
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(width: 3, color: Colors.grey)),
+          ),
+          children: [
+            SizedBox(height: 32, width: 32, child: IsDownloaded(allDownloaded)),
+            Container(
+              height: 32,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${context.l10n.allLanguages} ($countAvailableLanguages)',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(
+              height: 32,
+              width: 32,
+              child: UpdateAllLanguagesButton(),
+            ),
+            // No fixed width: while a bulk download runs this shows a
+            // progress ring with an "n of m" caption next to it
+            const SizedBox(height: 32, child: DownloadAllLanguagesButton()),
+            const SizedBox(
+              height: 32,
+              width: 32,
+              child: DeleteAllLanguagesButton(),
+            ),
+          ],
+        ),
       ],
     );
 
@@ -121,48 +150,47 @@ class LanguagesTable extends ConsumerWidget {
       style: Theme.of(context).textTheme.bodyMedium,
     );
 
-    return LayoutBuilder(builder: (context, constraints) {
-      // Normally there is plenty of vertical room, so we pin the header and the
-      // disk-usage summary and let only the language list scroll.
-      // When the available height is too small for that fixed chrome - e.g.
-      // transient frames while a route transition tears this page down, or a
-      // very short viewport - fall back to scrolling the whole table so the
-      // fixed header/footer can never overflow.
-      const double minHeightForPinnedLayout = 120;
-      if (constraints.maxHeight.isFinite &&
-          constraints.maxHeight >= minHeightForPinnedLayout) {
-        return Column(
-          children: [
-            header,
-            const SizedBox(height: 5),
-            Expanded(child: SingleChildScrollView(child: languageList)),
-            const SizedBox(height: 5),
-            diskUsageText,
-          ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Normally there is plenty of vertical room, so we pin the header and the
+        // disk-usage summary and let only the language list scroll.
+        // When the available height is too small for that fixed chrome - e.g.
+        // transient frames while a route transition tears this page down, or a
+        // very short viewport - fall back to scrolling the whole table so the
+        // fixed header/footer can never overflow.
+        const double minHeightForPinnedLayout = 120;
+        if (constraints.maxHeight.isFinite &&
+            constraints.maxHeight >= minHeightForPinnedLayout) {
+          return Column(
+            children: [
+              header,
+              const SizedBox(height: 5),
+              Expanded(child: SingleChildScrollView(child: languageList)),
+              const SizedBox(height: 5),
+              diskUsageText,
+            ],
+          );
+        }
+        return SingleChildScrollView(
+          child: Column(
+            children: [
+              header,
+              const SizedBox(height: 5),
+              languageList,
+              const SizedBox(height: 5),
+              diskUsageText,
+            ],
+          ),
         );
-      }
-      return SingleChildScrollView(
-        child: Column(
-          children: [
-            header,
-            const SizedBox(height: 5),
-            languageList,
-            const SizedBox(height: 5),
-            diskUsageText,
-          ],
-        ),
-      );
-    });
+      },
+    );
   }
 }
 
 /// Displays a ✓ (check) mark or a blank
 class IsDownloaded extends StatelessWidget {
   final bool downloaded;
-  const IsDownloaded(
-    this.downloaded, {
-    super.key,
-  });
+  const IsDownloaded(this.downloaded, {super.key});
 
   @override
   Widget build(BuildContext context) {
