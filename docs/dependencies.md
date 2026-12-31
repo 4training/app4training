@@ -74,7 +74,7 @@ These are listed under `dependencies:` rather than `dev_dependencies:` because s
 
 ## Tooling configuration
 
-- **Flutter version**: pinned to `3.41.6` in `.fvmrc`. Use FVM if you have it; otherwise any compatible Flutter SDK works.
+- **Flutter version**: pinned to `3.50.4` in `.fvmrc`. Use FVM if you have it; otherwise any compatible Flutter SDK works.
 - **Dart SDK**: `^3.7.0` (from `pubspec.yaml`).
 - **Localization generation**: `generate: true` in `pubspec.yaml` plus `l10n.yaml` triggers `flutter gen-l10n` automatically when running `flutter pub get`.
 - **Lints**: `analysis_options.yaml` includes `package:flutter_lints/flutter.yaml` plus a few extras: `unawaited_futures`, `avoid_void_async`, `always_declare_return_types`, `join_return_with_assignment`, `unnecessary_parenthesis`, `no_literal_bool_comparisons`.
