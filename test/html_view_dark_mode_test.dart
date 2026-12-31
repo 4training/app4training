@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:app4training/design/theme.dart';
@@ -10,33 +9,23 @@ import 'package:flutter_test/flutter_test.dart';
 /// images get a hue-preserving color inversion in dark mode and are
 /// left untouched in light mode.
 void main() {
-  /// Mimics pageContentProvider: replace <img src="files/xyz.png">
-  /// with the base64-encoded image data, like the app does before
-  /// handing content to HtmlView. Missing files keep their raw src,
-  /// exactly like the app treats images that failed to download.
-  String inlineImages(String content, String filesDir) {
-    return content.replaceAllMapped(RegExp(r'src="files/([^.]+.png)"'), (
-      match,
-    ) {
-      final image = File('$filesDir/${match.group(1)}');
-      if (!image.existsSync()) return match.group(0)!;
-      return 'src="data:image/png;base64,'
-          '${base64Encode(image.readAsBytesSync())}"';
-    });
+  /// Mimics ViewPage: pictures come from the language's files folder;
+  /// files that don't exist resolve to null, exactly like the app treats
+  /// images that failed to download.
+  ImageProvider? images(String name) {
+    final image = File('test/assets-de/html-de-main/files/$name');
+    return image.existsSync() ? MemoryImage(image.readAsBytesSync()) : null;
   }
 
-  /// God's Story (five fingers), German, with images inlined:
-  /// the same content the app renders on a real worksheet page.
-  /// The fixture has Hand_1.png..Hand_4.png but no Hand_5.png, so the
-  /// page contains four decodable images plus one unresolvable
-  /// reference — like the real app after a partly failed download.
-  String godsStoryContent() {
-    final html =
-        File(
-          'test/assets-de/html-de-main/Gottes_Geschichte_(fünf_Finger).html',
-        ).readAsStringSync();
-    return inlineImages(html, 'test/assets-de/html-de-main/files');
-  }
+  /// God's Story (five fingers), German: the same content the app renders
+  /// on a real worksheet page. The fixture has Hand_1.png..Hand_4.png but
+  /// no Hand_5.png, so the page contains four pictures plus one
+  /// unresolvable reference — like the real app after a partly failed
+  /// download.
+  String godsStoryContent() =>
+      File(
+        'test/assets-de/html-de-main/Gottes_Geschichte_(fünf_Finger).html',
+      ).readAsStringSync();
 
   Future<void> pumpHtmlView(
     WidgetTester tester,
@@ -53,7 +42,9 @@ void main() {
         theme: lightTheme,
         darkTheme: darkTheme,
         themeMode: themeMode,
-        home: Scaffold(body: HtmlView(content, TextDirection.ltr)),
+        home: Scaffold(
+          body: HtmlView(content, TextDirection.ltr, images: images),
+        ),
       ),
     );
     await tester.pumpAndSettle();

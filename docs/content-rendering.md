@@ -20,7 +20,14 @@ ViewPage
 
 ## `sanitize()` (`lib/widgets/html_view.dart`)
 
-`HtmlView` is a `StatefulWidget` purely so it can cache the result of `sanitize()` for the current `(content, isDarkMode)` pair. Parsing the HTML and running the passes below over the whole document is expensive on a slow device, while `build()` runs again for all sorts of unrelated reasons (a snackbar, the drawer opening, an orientation change). `flutter_html` only re-reads the document when its dependencies change, so recomputing it on every build was pure waste.
+`HtmlView` is a `StatefulWidget` so it can cache two things across builds, because `build()` runs far more often than the page changes (a snackbar, the drawer opening, every frame of the theme animation, a locale change that makes the route create a new `HtmlView`):
+
+- the result of `sanitize()` for the current `(content, isDarkMode)` pair: parsing the HTML and running the passes below over the whole document is expensive on a slow device;
+- the `Html` widget itself, per `(document, direction, text style)`: `flutter_html` renders the whole page again whenever it gets a new widget, so handing it the same instance lets Flutter skip it.
+
+`flutter_html` also renders the page again whenever the ambient `DefaultTextStyle` changes, and the 200 ms theme animation after a dark mode switch changes it (its color) on every frame. So `HtmlView` takes the brightness and text style from the theme the app is switching *to* (the `AnimatedTheme` target, not `Theme.of()`), and pins that style with its own `DefaultTextStyle`. The page renders once per dark mode switch and flips to the new colors on the first frame instead of fading with the rest of the app.
+
+Pages covered by another screen (worksheets stay alive under the visible one, up to 5 screens) don't render at all while covered: `HtmlView` keeps their last render and catches up when the page is shown again (it listens to `TickerMode`, which the `Overlay` switches off for covered routes). So a dark mode switch renders only the visible page, and going back to a covered page renders it once, at the start of the back transition.
 
 The HTML emitted by the upstream `pywikitools` exporter has a few constructs that `flutter_html` can't render correctly. `sanitize()` runs a tree-rewrite step over the parsed DOM to fix them. Each rewrite is documented in-place, but here is the index:
 
@@ -85,4 +92,6 @@ A single breadcrumb is emitted via `debugPrint` on the first suppression per app
 
 ## Image handling
 
-Images are inlined as base64 by `pageContentProvider` *before* `HtmlView` ever sees the HTML. This avoids `flutter_html` having to load `file://`-prefixed URIs (which is fragile on Android/iOS). The downside is the rendered HTML can be large — for image-heavy worksheets like "God's Story (five fingers)" the inlined string can be hundreds of KB, and every image is base64-encoded here only to be decoded again by `flutter_html`. So far this hasn't been a problem in practice; `pageContentProvider` at least reads and encodes all images of a page in parallel rather than one at a time. Serving images through a custom image extension that reads file paths directly would remove the round-trip altogether if this ever does become a problem.
+Worksheet pictures stay `<img src="files/xyz.png">` references: `pageContentProvider` returns the page's HTML as it is on disk. `HtmlView` takes an `images` callback (file name → `ImageProvider`, or null when the language doesn't have that file), and `InvertibleImageBuiltIn` renders every `files/` image through it — sized from the `width`/`height` attributes, color-inverted in dark mode, and leaving no trace when the file is missing. `ViewPage` supplies the callback: a `FileImage` from the language's `files/` folder for names in `Language.images`. Flutter's image cache then reads and decodes each file once, off the UI thread.
+
+Pictures used to be embedded as base64 `data:` URIs. That was expensive on the UI thread: `flutter_html`'s built-in image extension checks whether each `<img>` is a network image with `Uri.tryParse(src)`, which normalizes the whole base64 payload (~35 ms per picture page on a low-end tablet, on every render), and `sanitize()` had to parse HTML inflated to ~100 KB. `InvertibleImageBuiltIn` matches `files/` sources by prefix before those built-in checks run.

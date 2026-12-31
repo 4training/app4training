@@ -16,14 +16,37 @@ import 'package:flutter_html/src/builtins/image_builtin.dart';
 ///
 /// With [invert] false the built-in rendering is returned unchanged —
 /// no wrapper widget is added at all.
+///
+/// Worksheet pictures (`<img src="files/xyz.png">`) are shown from the image
+/// [images] returns for their file name. They are matched by that prefix
+/// before the built-in checks run: those parse every src as a URI, which is
+/// slow for big `data:` URIs and pointless for these file names.
 class InvertibleImageBuiltIn extends ImageBuiltIn {
   final bool invert;
 
-  const InvertibleImageBuiltIn({required this.invert});
+  /// The picture for a file name like `xyz.png`, or null if it's missing
+  /// (then nothing is shown)
+  final ImageProvider? Function(String name)? images;
+
+  const InvertibleImageBuiltIn({required this.invert, this.images});
+
+  static const _filesPrefix = 'files/';
+
+  bool _isWorksheetPicture(ExtensionContext context) =>
+      context.elementName == 'img' &&
+      (context.attributes['src']?.startsWith(_filesPrefix) ?? false);
+
+  @override
+  bool matches(ExtensionContext context) =>
+      (images != null && _isWorksheetPicture(context)) ||
+      super.matches(context);
 
   @override
   InlineSpan build(ExtensionContext context) {
-    final span = super.build(context);
+    final span =
+        (images != null && _isWorksheetPicture(context))
+            ? _buildWorksheetPicture(context)
+            : super.build(context);
     if (!invert || span is! WidgetSpan) {
       // Light mode stays untouched; so do images the built-in renderer
       // can't decode (super returns a plain TextSpan with the alt text).
@@ -36,6 +59,40 @@ class InvertibleImageBuiltIn extends ImageBuiltIn {
       child: ColorFiltered(
         colorFilter: const ColorFilter.matrix(_invertKeepHueMatrix),
         child: span.child,
+      ),
+    );
+  }
+
+  /// Like the built-in rendering of an image, but from [images]
+  InlineSpan _buildWorksheetPicture(ExtensionContext context) {
+    final element = context.styledElement as ImageElement;
+    final ImageProvider? image = images!(
+      element.src.substring(_filesPrefix.length),
+    );
+    // A missing file (e.g. its download failed): show nothing. The alt
+    // text is just the file name.
+    if (image == null) return const TextSpan();
+
+    final imageStyle = Style(
+      width: element.width,
+      height: element.height,
+    ).merge(context.styledElement!.style);
+    return WidgetSpan(
+      alignment: context.style!.verticalAlign.toPlaceholderAlignment(
+        context.style!.display,
+      ),
+      baseline: TextBaseline.alphabetic,
+      child: CssBoxWidget(
+        style: imageStyle,
+        childIsReplaced: true,
+        child: Image(
+          image: image,
+          width: imageStyle.width?.value,
+          height: imageStyle.height?.value,
+          fit: BoxFit.fill,
+          // Unreadable file: show nothing, like a missing one
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        ),
       ),
     );
   }

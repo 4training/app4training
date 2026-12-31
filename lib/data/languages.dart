@@ -24,33 +24,6 @@ Duration? _noRetry(int retryCount, Object error) => null;
 /// Unique identifier of an image or a page
 typedef Resource = ({String name, String langCode});
 
-/// Which images does a page reference? <img src="files/xyz.png">
-final _imageReference = RegExp(r'src="files/([^.]+.png)"');
-
-/// Provide image data (base64-encoded)
-/// Returns empty string in case something went wrong
-final imageContentProvider = FutureProvider.family<String, Resource>((
-  ref,
-  res,
-) async {
-  final String path = ref.watch(languageProvider(res.langCode)).path;
-  if (path == '') {
-    debugPrint(
-      "Error: Can't load image ${res.name} in language ${res.langCode}",
-    );
-    return '';
-  }
-  final fileSystem = ref.watch(fileSystemProvider);
-  try {
-    File image = fileSystem.file(join(path, 'files', res.name));
-    if (kDebugMode) debugPrint('Successfully loaded ${res.name}');
-    return base64Encode(await image.readAsBytes());
-  } on FileSystemException catch (e) {
-    debugPrint("Couldn't load ${res.name}: $e");
-    return '';
-  }
-}, retry: _noRetry);
-
 /// Provide HTML content of a specific page in a specific language
 /// throws [LanguageNotDownloadedException]: just download the language again
 /// throws [PageNotFoundException]: Hm, errorneous link?
@@ -62,12 +35,11 @@ final pageContentProvider = FutureProvider.family<String, Resource>((
 ) async {
   final fileSystem = ref.watch(fileSystemProvider);
   final lang = ref.watch(languageProvider(page.langCode));
-  int htmlBytes = 0, imageCount = 0;
+  int htmlBytes = 0;
   // What went wrong underneath a LanguageCorruptedException
   Object? errorCause;
   Map<String, Object?> perfData() => {
     'htmlBytes': htmlBytes,
-    'images': imageCount,
     // e.g. a missing file vs. one that isn't valid UTF-8
     if (errorCause != null) 'errorCause': errorCause.runtimeType.toString(),
   };
@@ -90,40 +62,10 @@ final pageContentProvider = FutureProvider.family<String, Resource>((
               .file(join(lang.path, pageDetails.fileName))
               .readAsString();
       htmlBytes = content.length;
-
-      // Read and encode all images of this page at once: doing that one by
-      // one while building the HTML string meant a series of blocking disk
-      // reads right before the first frame of a page could be painted.
-      final Map<String, String> imageData = {};
-      await Future.wait(
-        _imageReference
-            .allMatches(content)
-            .map((match) => match.group(1)!)
-            .where(lang.images.containsKey)
-            .toSet()
-            .map((name) async {
-              imageData[name] = await ref.watch(
-                imageContentProvider((
-                  name: name,
-                  langCode: page.langCode,
-                )).future,
-              );
-            }),
-      );
-      imageCount = imageData.length;
-
-      // Load images directly into the HTML:
-      // Replace <img src="xyz.png"> with <img src="base64-encoded image data">
-      return content.replaceAllMapped(_imageReference, (match) {
-        final String name = match.group(1)!;
-        if (!imageData.containsKey(name)) {
-          debugPrint(
-            'Warning: image $name missing (in ${pageDetails.fileName})',
-          );
-          return match.group(0)!;
-        }
-        return 'src="data:image/png;base64,${imageData[name]}"';
-      });
+      // Pictures stay <img src="files/xyz.png">: HtmlView loads them from
+      // the language's files. Embedding them as base64 made flutter_html
+      // much slower (it parses every src as a URI on each render).
+      return content;
     } on FileSystemException catch (e) {
       errorCause = e;
       throw LanguageCorruptedException(
@@ -417,7 +359,7 @@ class Page {
 }
 
 /// Holds properties of an image.
-/// Content is loaded on demand via the imageContentProvider
+/// The file is loaded when a page showing it is rendered (see ViewPage)
 @immutable
 class Image {
   final String name;

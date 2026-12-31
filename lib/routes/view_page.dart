@@ -10,6 +10,7 @@ import 'package:app4training/features/share/share_button.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' show join;
 import 'package:riverpod/misc.dart' show ProviderException;
 import 'package:app4training/data/languages.dart';
 import 'package:app4training/widgets/loading_animation.dart';
@@ -60,6 +61,17 @@ class _ViewPageState extends ConsumerState<ViewPage> {
         pageContentProvider((name: page, langCode: langCode)).future,
       );
     });
+  }
+
+  /// A picture of this page's language by its file name, from the files
+  /// folder of the language (null if the language doesn't have it). Loaded
+  /// by Flutter's image cache, so each file is read and decoded once.
+  ImageProvider? _picture(String name) {
+    final Language lang = ref.read(languageProvider(langCode));
+    if (!lang.images.containsKey(name)) return null;
+    return FileImage(
+      ref.read(fileSystemProvider).file(join(lang.path, 'files', name)),
+    );
   }
 
   @override
@@ -139,6 +151,7 @@ class _ViewPageState extends ConsumerState<ViewPage> {
                     (Globals.rtlLanguages.contains(langCode))
                         ? TextDirection.rtl
                         : TextDirection.ltr,
+                    images: _picture,
                   ),
                 );
               }

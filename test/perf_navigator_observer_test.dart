@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app4training/features/perf/perf_logger.dart';
 import 'package:app4training/features/perf/perf_navigator_observer.dart';
+import 'package:app4training/routes/route_stack_limiter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -99,5 +100,34 @@ void main() {
 
     final events = await screenEvents(fileSystem);
     expect(events.map((e) => e['depth']), [1, 2, 3, 3, 2]);
+  });
+
+  testWidgets('the depth at the stack limit is the one after the trim', (
+    tester,
+  ) async {
+    final fileSystem = startLogger();
+    // Same observers, same order as in the app
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        navigatorObservers: [
+          RouteStackLimiter(maxDepth: 3),
+          PerfNavigatorObserver(),
+        ],
+        onGenerateRoute:
+            (settings) => MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => Text(settings.name!),
+            ),
+      ),
+    ); // '/'
+    for (final page in ['/view/a/de', '/view/b/de', '/view/c/de']) {
+      navigatorKey.currentState!.pushNamed(page);
+      await tester.pumpAndSettle();
+    }
+
+    final events = await screenEvents(fileSystem);
+    // The fourth screen made the limiter drop the oldest one
+    expect(events.map((e) => e['depth']), [1, 2, 3, 3]);
   });
 }

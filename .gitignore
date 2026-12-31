@@ -52,3 +52,7 @@ app.*.map.json
 
 # FVM Version Cache
 .fvm/
+
+# Local notes files
+.scratch/
+tasks/

@@ -61,7 +61,33 @@ void main() {
     expect(records.where((r) => r['name'] == 'page.render'), hasLength(1));
   });
 
-  testWidgets('re-renders of a page hidden under another screen are flagged', (
+  testWidgets('rendering the same page again records page.rebuild', (
+    tester,
+  ) async {
+    final fileSystem = startLogger();
+    Widget app(TextDirection direction) => MaterialApp(
+      home: Scaffold(body: HtmlView('<p>Worksheet</p>', direction)),
+    );
+
+    await tester.pumpWidget(app(TextDirection.ltr));
+    await tester.pumpAndSettle();
+    // An unrelated rebuild: nothing to record
+    await tester.pumpWidget(app(TextDirection.ltr));
+    await tester.pumpAndSettle();
+    // Same document, but flutter_html has to render it again
+    await tester.pumpWidget(app(TextDirection.rtl));
+    await tester.pumpAndSettle();
+    await PerfLogger.flush();
+
+    final records = await readRecords(fileSystem);
+    expect(records.where((r) => r['name'] == 'page.render'), hasLength(1));
+    final rebuilds = records.where((r) => r['name'] == 'page.rebuild');
+    expect(rebuilds, hasLength(1));
+    expect(rebuilds.single['t'], 'event');
+    expect(rebuilds.single['hidden'], false);
+  });
+
+  testWidgets('a page hidden under another screen renders once it is shown', (
     tester,
   ) async {
     final fileSystem = startLogger();
@@ -83,11 +109,15 @@ void main() {
     // The system switches to dark mode while the worksheet is covered
     await tester.pumpWidget(app(Brightness.dark));
     await tester.pumpAndSettle();
+    // Back to the worksheet
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
     await PerfLogger.flush();
 
     final renders = (await readRecords(
       fileSystem,
     )).where((r) => r['name'] == 'page.render');
-    expect(renders.map((r) => r['hidden']), [false, true]);
+    // No render while covered: the dark one happens when it's shown again
+    expect(renders.map((r) => r['hidden']), [false, false]);
   });
 }
