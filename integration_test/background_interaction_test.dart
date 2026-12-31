@@ -33,8 +33,6 @@ void main() async {
       completer.complete(data);
     });
     await Workmanager().initialize(backgroundTask);
-    // On iOS the background isolate receives the unique name as task name,
-    // on Android the task name - so use 'testTask' for both
     await Workmanager().registerOneOffTask(
       "testTask",
       "testTask",
@@ -104,8 +102,6 @@ void main() async {
     await tester.pumpAndSettle();
 
     await Workmanager().initialize(backgroundTask);
-    // On iOS the background isolate receives the unique name as task name,
-    // on Android the task name - so use 'testTask' for both
     await Workmanager().registerOneOffTask(
       "testTask",
       "testTask",

@@ -113,7 +113,7 @@ calls — unless the user's `CheckFrequency` interval has (roughly) elapsed:
 **Why it exists — iOS runs at a fixed daily frequency.** On iOS the periodic
 task is registered natively in `AppDelegate.swift`
 (`WorkmanagerPlugin.registerPeriodicTask(withIdentifier: "backgroundTask",
-frequency: 24h)`, the shortest `CheckFrequency`). The Dart
+earliestBeginInSeconds: 24h)`, the shortest `CheckFrequency`). The Dart
 `registerPeriodicTask(... initialDelay: interval ~/ 2)` only affects the first
 run; after that `workmanager_apple` reschedules the task daily regardless of
 the chosen frequency (and iOS may run it later than requested, never earlier).

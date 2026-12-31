@@ -50,7 +50,7 @@ dependencies:
   url_launcher: ^6.3.2
   flutter_linkify: ^6.0.0
   package_info_plus: ^10.0.0
-  workmanager: ^0.9.0+3
+  workmanager: ^0.10.11
   connectivity_plus: ^6.0.0
   share_plus: ^13.0.0
   open_filex: ^4.4.0
