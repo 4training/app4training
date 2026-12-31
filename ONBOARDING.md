@@ -21,7 +21,7 @@ ______________________________________________________________________
 
 ### Prerequisites
 
-- **Flutter 3.41.6** (pinned in `.fvmrc`). Either use [FVM](https://fvm.app/) or any compatible Flutter SDK.
+- **Flutter 3.50.4** (pinned in `.fvmrc`). Either use [FVM](https://fvm.app/) or any compatible Flutter SDK.
 - **Dart SDK ^3.7.0** (set by `pubspec.yaml`).
 - For Android builds: standard Android SDK + emulator.
 - For iOS builds: Xcode + CocoaPods.
