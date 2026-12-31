@@ -13,11 +13,11 @@ import workmanager_apple
       GeneratedPluginRegistrant.register(with: registry)
     }
     // Must match BackgroundScheduler's unique name and Info.plist's
-    // BGTaskSchedulerPermittedIdentifiers. iOS reschedules at this fixed
-    // frequency (daily, the shortest CheckFrequency) after the first run.
+    // BGTaskSchedulerPermittedIdentifiers. After each run iOS reschedules the
+    // task with this fixed delay (daily, the shortest CheckFrequency).
     WorkmanagerPlugin.registerPeriodicTask(
       withIdentifier: "backgroundTask",
-      frequency: NSNumber(value: 24 * 60 * 60)
+      earliestBeginInSeconds: NSNumber(value: 24 * 60 * 60)
     )
     // The periodic task above only checks for updates; it schedules this
     // processing task to download them, as that takes longer than the ~30

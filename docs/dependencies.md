@@ -52,7 +52,7 @@ Snapshot of the dependency tree as of `pubspec.yaml`. Group-by-purpose, with not
 ### Background work
 | Package | Why |
 | --- | --- |
-| `workmanager: ^0.9.0+3` | Periodic background isolate that calls `backgroundTask()` |
+| `workmanager: ^0.10.11` | Periodic background isolate that calls `backgroundTask()` |
 
 ### Test-time helpers shipped as runtime deps
 These are listed under `dependencies:` rather than `dev_dependencies:` because some test fixtures live in `lib/background/background_test.dart` (which the integration test imports through the production code path). Keep them where they are.
